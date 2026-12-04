@@ -3,6 +3,7 @@ import TryCatch from "../utils/TryCatch.js";
 import getBuffer from "../middlewares/datauri.js";
 import cloudinary from "cloudinary"
 import { sql } from "../config/db.js";
+import { redisClient } from "../index.js";
 
 interface AuthenticatedRequest extends Request {
     user?: {
@@ -45,6 +46,11 @@ export const addAlbum = TryCatch(async (req: AuthenticatedRequest, res) => {
     const result = await sql`
     INSERT INTO albums (title, description, thumbnail) VALUES (${title}, ${description}, ${cloud.secure_url}) 
     RETURNING *`
+
+    if(redisClient.isReady){
+        await redisClient.del("albums")
+        console.log("Cache deleted for albums")
+    }
 
     res.json({
         message: "Album created",
@@ -97,6 +103,11 @@ export const addSong = TryCatch(async (req: AuthenticatedRequest, res) => {
     INSERT INTO (title, description, audio, album_id) VALUES 
     (${title}, ${description}, ${cloud.secure_url}, ${album})`
 
+    if(redisClient.isReady){
+        await redisClient.del("songs")
+        console.log("Cache deleted for songs")
+    }
+
     res.json({
         message: "Song added"
     })
@@ -142,6 +153,11 @@ export const addThumbnail = TryCatch(async (req: AuthenticatedRequest, res) => {
     const result = await sql`
     UPDATE songs SET thumbnail = ${cloud.secure_url} WHERE id = ${req.params.id} RETURNING *`
 
+    if(redisClient.isReady){
+        await redisClient.del("songs")
+        console.log("Cache deleted for songs")
+    }
+
     res.json({
         message: "Thumbnail added",
         song: result[0]
@@ -170,6 +186,16 @@ export const deleteAlbum = TryCatch(async (req: AuthenticatedRequest, res) => {
     await sql`DELETE FROM songs WHERE album_id = ${id}`
     await sql`DELETE FROM albums WHERE id = ${id}`
 
+    if(redisClient.isReady){
+        await redisClient.del("albums")
+        console.log("Cache deleted for albums")
+    }
+
+    if(redisClient.isReady){
+        await redisClient.del("songs")
+        console.log("Cache deleted for songs")
+    }
+
     res.json({
         message: "Album deleted successfully"
     })
@@ -195,6 +221,11 @@ export const deleteSong = TryCatch(async (req: AuthenticatedRequest, res) => {
     }
 
     await sql`DELETE FROM songs WHERE id = ${id}`
+
+    if(redisClient.isReady){
+        await redisClient.del("songs")
+        console.log("Cache deleted for songs")
+    }
 
     res.json({
         message: "Song deleted successfully"
