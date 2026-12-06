@@ -9,7 +9,7 @@ import { useUserData } from "../context/UserContext"
 const Album = () => {
     const {fetchAlbumSongs, albumSong, albumData, setIsPlaying, setSelectedSong, loading} = useSongData()
     
-    const {isAuth} = useUserData()
+    const {isAuth, addToPlaylist} = useUserData()
 
     const params = useParams<{id: string}>()
 
@@ -62,7 +62,7 @@ const Album = () => {
                                     </p>
                                     <p className="text-[15px] hidden sm:block">{song.description.slice(0,30)}...</p>
                                     <p className="flex justify-center items-center gap-5">
-                                        {isAuth && <button className="text-[15px] text-center"><FaBookmark /></button>}
+                                        {isAuth && <button className="text-[15px] text-center" onClick={() => addToPlaylist(song.id)}><FaBookmark /></button>}
                                          <button className="text-[15px] text-center" onClick={() => {setSelectedSong(song.id); setIsPlaying(true)}}><FaPlay /></button>
                                     </p>
                                 </div>
